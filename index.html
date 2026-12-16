@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FixIt Pro - Mobile Repair Management</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<style>
+:root {
+  --bg:#f1f5f9; --card:#fff; --text:#0f172a; --muted:#64748b; --border:#e2e8f0;
+  --primary:#f97316; --primary-dark:#ea580c; --sidebar:#0f172a; --success:#10b981;
+  --warning:#f59e0b; --danger:#ef4444; --info:#3b82f6;
+}
+[data-theme="dark"] {
+  --bg:#0b1220; --card:#111827; --text:#f1f5f9; --muted:#94a3b8; --border:#1e293b;
+}
+* { box-sizing:border-box; margin:0; padding:0; }
+body { font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--text); }
+a { color:inherit; text-decoration:none; }
+button,input,select { font:inherit; }
+
+/* LOGIN */
+#loginScreen {
+  min-height:100vh; display:flex; align-items:center; justify-content:center;
+  background:linear-gradient(135deg,#0f172a,#1e293b); padding:20px;
+}
+#loginScreen.hidden { display:none; }
+.login-card {
+  background:#fff; border-radius:18px; padding:36px 32px; width:100%; max-width:400px;
+  box-shadow:0 20px 50px rgba(0,0,0,.35);
+}
+.login-card h1 { color:#f97316; font-size:1.6rem; margin:8px 0 4px; text-align:center; }
+.login-card .sub { text-align:center; color:#94a3b8; margin-bottom:20px; font-size:.9rem; }
+.demo {
+  background:#f8fafc; border:1px dashed #e2e8f0; border-radius:10px; padding:12px;
+  font-size:.8rem; color:#475569; margin-bottom:16px; line-height:1.55;
+}
+.demo strong { color:#f97316; }
+.demo code { background:#ffedd5; color:#c2410c; padding:1px 5px; border-radius:4px; }
+.fg { margin-bottom:12px; }
+.fg label { display:block; font-size:.82rem; font-weight:600; color:#475569; margin-bottom:5px; }
+.fg input {
+  width:100%; padding:11px 12px; border:1px solid #e2e8f0; border-radius:10px; background:#f8fafc;
+}
+.fg input:focus { outline:none; border-color:#f97316; box-shadow:0 0 0 3px rgba(249,115,22,.2); }
+.btn-login {
+  width:100%; padding:12px; border:none; border-radius:10px; cursor:pointer;
+  background:linear-gradient(135deg,#f97316,#ea580c); color:#fff; font-weight:700; margin-top:6px;
+}
+.err { background:#fee2e2; color:#ef4444; padding:10px; border-radius:8px; margin-bottom:12px; display:none; font-size:.85rem; }
+.err.show { display:block; }
+
+/* APP LAYOUT */
+#app { display:none; min-height:100vh; }
+#app.show { display:flex; }
+.sidebar {
+  width:250px; background:var(--sidebar); color:#e2e8f0; display:flex; flex-direction:column;
+  position:fixed; inset:0 auto 0 0; z-index:50;
+}
+.logo { padding:20px 16px; font-weight:800; font-size:1.2rem; color:#fb923c; display:flex; gap:10px; align-items:center; border-bottom:1px solid rgba(255,255,255,.08); }
+.nav { flex:1; padding:12px 10px; overflow:auto; }
+.nav button {
+  width:100%; display:flex; align-items:center; gap:12px; padding:11px 14px; margin-bottom:4px;
+  border:none; border-radius:10px; background:transparent; color:#94a3b8; cursor:pointer;
+  font-weight:500; text-align:left;
+}
+.nav button:hover { background:rgba(249,115,22,.12); color:#fb923c; }
+.nav button.active { background:linear-gradient(135deg,#f97316,#ea580c); color:#fff; }
+.nav button.hidden { display:none; }
+.side-foot { padding:14px; border-top:1px solid rgba(255,255,255,.08); }
+.user-line { display:flex; gap:10px; align-items:center; margin-bottom:10px; font-size:.85rem; }
+.user-line img { width:36px; height:36px; border-radius:50%; border:2px solid #f97316; }
+.user-line strong { display:block; color:#f1f5f9; }
+.user-line small { color:#64748b; }
+.logout {
+  width:100%; padding:10px; border:none; border-radius:10px; cursor:pointer;
+  background:rgba(239,68,68,.15); color:#f87171; font-weight:600;
+}
+.main { margin-left:250px; flex:1; min-height:100vh; }
+.top {
+  height:64px; background:var(--card); border-bottom:1px solid var(--border);
+  display:flex; align-items:center; justify-content:space-between; padding:0 22px;
+  position:sticky; top:0; z-index:20;
+}
+.top h2 { font-size:1.25rem; }
+.icon-btn {
+  width:38px; height:38px; border-radius:50%; border:none; background:var(--bg);
+  color:var(--muted); cursor:pointer;
+}
+.content { padding:20px 22px 30px; }
+.view { display:none; }
+.view.active { display:block; }
+
+.stats { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:18px; }
+.stat {
+  background:var(--card); border:1px solid var(--border); border-radius:14px; padding:16px;
+  display:flex; gap:12px; align-items:center;
+}
+.stat i {
+  width:44px; height:44px; border-radius:12px; display:flex; align-items:center; justify-content:center;
+  color:#fff; font-size:1.1rem;
+}
+.stat h3 { font-size:1.4rem; }
+.stat p { color:var(--muted); font-size:.82rem; }
+
+.card { background:var(--card); border:1px solid var(--border); border-radius:14px; overflow:hidden; margin-bottom:16px; }
+.card-h { padding:14px 16px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; }
+.card-h h3 { font-size:1rem; }
+.card-b { padding:14px 16px; }
+
+.filters { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:14px; align-items:center; }
+.filters input, .filters select {
+  padding:9px 12px; border:1px solid var(--border); border-radius:10px; background:var(--card); color:var(--text);
+}
+.filters input { min-width:200px; flex:1; }
+
+.btn {
+  display:inline-flex; align-items:center; gap:6px; padding:9px 14px; border:none; border-radius:10px;
+  cursor:pointer; font-weight:600; background:linear-gradient(135deg,#f97316,#ea580c); color:#fff;
+}
+.btn.secondary { background:var(--bg); color:var(--text); border:1px solid var(--border); }
+.btn.sm { padding:6px 10px; font-size:.8rem; }
+
+table { width:100%; border-collapse:collapse; }
+th, td { padding:10px 12px; text-align:left; border-bottom:1px solid var(--border); font-size:.88rem; }
+th { font-size:.72rem; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); background:var(--bg); }
+tr:hover td { background:rgba(249,115,22,.06); }
+
+.badge {
+  display:inline-block; padding:3px 9px; border-radius:20px; font-size:.72rem; font-weight:600;
+}
+.b-ok { background:#d1fae5; color:#059669; }
+.b-warn { background:#fef3c7; color:#d97706; }
+.b-bad { background:#fee2e2; color:#dc2626; }
+.b-info { background:#dbeafe; color:#2563eb; }
+
+.toast-wrap { position:fixed; top:16px; right:16px; z-index:100; display:flex; flex-direction:column; gap:8px; }
+.toast {
+  background:var(--card); border-left:4px solid var(--primary); padding:12px 14px; border-radius:10px;
+  box-shadow:0 8px 24px rgba(0,0,0,.15); min-width:240px;
+}
+
+.modal {
+  display:none; position:fixed; inset:0; background:rgba(15,23,42,.55); z-index:80;
+  align-items:center; justify-content:center; padding:16px;
+}
+.modal.show { display:flex; }
+.modal-box {
+  background:var(--card); border-radius:14px; width:100%; max-width:480px; max-height:90vh; overflow:auto;
+}
+.modal-h { padding:14px 16px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; }
+.modal-b { padding:16px; }
+.modal-f { padding:12px 16px; border-top:1px solid var(--border); display:flex; justify-content:flex-end; gap:8px; }
+.modal .fg input, .modal .fg select { width:100%; padding:10px; border:1px solid var(--border); border-radius:8px; background:var(--bg); color:var(--text); }
+.row2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+
+@media (max-width:900px) {
+  .sidebar { width:70px; }
+  .sidebar .txt, .user-line div, .logout span { display:none; }
+  .main { margin-left:70px; }
+  .stats { grid-template-columns:1fr 1fr; }
+  .nav button { justify-content:center; }
+}
+@media (max-width:600px) {
+  .stats { grid-template-columns:1fr; }
+  .row2 { grid-template-columns:1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- LOGIN (same file = localStorage works) -->
+<div id="loginScreen">
+  <div class="login-card">
+    <div style="text-align:center;font-size:2.5rem;color:#f97316"><i class="fas fa-mobile-alt"></i></div>
+    <h1>FixIt Pro</h1>
+    <p class="sub">Mobile Repair Management</p>
+    <div class="demo">
+      <strong>Demo accounts</strong><br>
+      Admin: <code>admin</code> / <code>admin123</code><br>
+      Technician: <code>tech</code> / <code>tech123</code><br>
+      Receptionist: <code>desk</code> / <code>desk123</code>
+    </div>
+    <div class="err" id="loginErr">Invalid username or password</div>
+    <form id="loginForm">
+      <div class="fg"><label>Username</label><input id="username" required autocomplete="username"></div>
+      <div class="fg"><label>Password</label><input id="password" type="password" required autocomplete="current-password"></div>
+      <button class="btn-login" type="submit"><i class="fas fa-sign-in-alt"></i> Sign In</button>
+    </form>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app">
+  <aside class="sidebar">
+    <div class="logo"><i class="fas fa-mobile-alt"></i> <span class="txt">FixIt Pro</span></div>
+    <nav class="nav" id="nav">
+      <button data-view="dashboard" class="active"><i class="fas fa-tachometer-alt"></i> <span class="txt">Dashboard</span></button>
+      <button data-view="repairs" data-roles="Admin,Technician,Receptionist"><i class="fas fa-tools"></i> <span class="txt">Repairs</span></button>
+      <button data-view="customers" data-roles="Admin,Receptionist"><i class="fas fa-users"></i> <span class="txt">Customers</span></button>
+      <button data-view="technicians" data-roles="Admin"><i class="fas fa-user-cog"></i> <span class="txt">Technicians</span></button>
+      <button data-view="parts" data-roles="Admin,Technician"><i class="fas fa-microchip"></i> <span class="txt">Parts</span></button>
+      <button data-view="invoices" data-roles="Admin,Receptionist"><i class="fas fa-file-invoice-dollar"></i> <span class="txt">Invoices</span></button>
+      <button data-view="settings" data-roles="Admin,Technician,Receptionist"><i class="fas fa-cog"></i> <span class="txt">Settings</span></button>
+    </nav>
+    <div class="side-foot">
+      <div class="user-line">
+        <img id="userAvatar" src="" alt="">
+        <div><strong id="userName">User</strong><small id="userRole">Role</small></div>
+      </div>
+      <button class="logout" id="logoutBtn"><i class="fas fa-sign-out-alt"></i> <span>Sign Out</span></button>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="top">
+      <h2 id="pageTitle">Dashboard</h2>
+      <button class="icon-btn" id="themeBtn" title="Toggle theme"><i class="fas fa-moon"></i></button>
+    </header>
+    <div class="content">
+
+      <!-- DASHBOARD -->
+      <section class="view active" id="view-dashboard">
+        <div class="stats">
+          <div class="stat"><i style="background:linear-gradient(135deg,#f97316,#fb923c)" class="fas fa-tools"></i><div><h3 id="sTotal">0</h3><p>Total Jobs</p></div></div>
+          <div class="stat"><i style="background:linear-gradient(135deg,#f59e0b,#fbbf24)" class="fas fa-clock"></i><div><h3 id="sPending">0</h3><p>Active / Pending</p></div></div>
+          <div class="stat"><i style="background:linear-gradient(135deg,#3b82f6,#60a5fa)" class="fas fa-user-cog"></i><div><h3 id="sTech">0</h3><p>Techs Available</p></div></div>
+          <div class="stat"><i style="background:linear-gradient(135deg,#8b5cf6,#a78bfa)" class="fas fa-dollar-sign"></i><div><h3 id="sRev">$0</h3><p>Monthly Revenue</p></div></div>
+        </div>
+        <div class="card">
+          <div class="card-h"><h3>Recent Repair Jobs</h3></div>
+          <div class="card-b" style="padding:0;overflow:auto">
+            <table><thead><tr><th>Job</th><th>Customer</th><th>Device</th><th>Issue</th><th>Status</th></tr></thead><tbody id="dashJobs"></tbody></table>
+          </div>
+        </div>
+      </section>
+
+      <!-- REPAIRS -->
+      <section class="view" id="view-repairs">
+        <div class="filters">
+          <input id="repairSearch" placeholder="Search jobs, customer, device...">
+          <select id="repairStatus"><option value="">All Status</option><option>Pending</option><option>In Progress</option><option>Waiting Parts</option><option>Ready for Pickup</option><option>Completed</option></select>
+          <button class="btn" id="newRepairBtn"><i class="fas fa-plus"></i> New Job</button>
+        </div>
+        <div class="card"><div class="card-b" style="padding:0;overflow:auto">
+          <table>
+            <thead><tr><th>Job</th><th>Customer</th><th>Device</th><th>Issue</th><th>Tech</th><th>Cost</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody id="repairBody"></tbody>
+          </table>
+        </div></div>
+      </section>
+
+      <!-- CUSTOMERS -->
+      <section class="view" id="view-customers">
+        <div class="filters">
+          <input id="custSearch" placeholder="Search customers...">
+          <button class="btn" id="newCustBtn"><i class="fas fa-user-plus"></i> Add Customer</button>
+        </div>
+        <div class="card"><div class="card-b" style="padding:0;overflow:auto">
+          <table><thead><tr><th>Name</th><th>Phone</th><th>Email</th><th>Repairs</th><th>Actions</th></tr></thead><tbody id="custBody"></tbody></table>
+        </div></div>
+      </section>
+
+      <!-- TECHNICIANS -->
+      <section class="view" id="view-technicians">
+        <div class="card"><div class="card-b" style="padding:0;overflow:auto">
+          <table><thead><tr><th>Name</th><th>Specialization</th><th>Jobs Done</th><th>Rating</th><th>Status</th></tr></thead><tbody id="techBody"></tbody></table>
+        </div></div>
+      </section>
+
+      <!-- PARTS -->
+      <section class="view" id="view-parts">
+        <div class="filters">
+          <input id="partSearch" placeholder="Search parts...">
+        </div>
+        <div class="card"><div class="card-b" style="padding:0;overflow:auto">
+          <table><thead><tr><th>Part</th><th>Stock</th><th>Unit Cost</th><th>Status</th><th>Actions</th></tr></thead><tbody id="partBody"></tbody></table>
+        </div></div>
+      </section>
+
+      <!-- INVOICES -->
+      <section class="view" id="view-invoices">
+        <div class="filters">
+          <input id="invSearch" placeholder="Search invoices...">
+          <select id="invPaid"><option value="">All</option><option value="true">Paid</option><option value="false">Unpaid</option></select>
+        </div>
+        <div class="card"><div class="card-b" style="padding:0;overflow:auto">
+          <table><thead><tr><th>Invoice</th><th>Customer</th><th>Amount</th><th>Date</th><th>Status</th><th>Actions</th></tr></thead><tbody id="invBody"></tbody></table>
+        </div></div>
+      </section>
+
+      <!-- SETTINGS -->
+      <section class="view" id="view-settings">
+        <div class="card" style="max-width:480px">
+          <div class="card-h"><h3>Settings</h3></div>
+          <div class="card-b">
+            <div class="fg"><label>Logged in as</label><input id="setUser" readonly></div>
+            <div class="fg"><label>Role</label><input id="setRole" readonly></div>
+            <button class="btn" id="saveThemeBtn">Toggle Theme</button>
+            <button class="btn secondary" id="settingsLogout" style="margin-left:8px">Sign Out</button>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</div>
+
+<!-- New Repair Modal -->
+<div class="modal" id="repairModal">
+  <div class="modal-box">
+    <div class="modal-h"><h3>New Repair Job</h3><button class="icon-btn" onclick="closeModal('repairModal')">&times;</button></div>
+    <div class="modal-b">
+      <div class="fg"><label>Customer Name</label><input id="rCustomer"></div>
+      <div class="row2">
+        <div class="fg"><label>Brand</label><select id="rBrand"><option>Apple</option><option>Samsung</option><option>Xiaomi</option><option>OnePlus</option><option>Google</option></select></div>
+        <div class="fg"><label>Model</label><input id="rModel" placeholder="e.g. iPhone 15"></div>
+      </div>
+      <div class="fg"><label>Issue</label><select id="rIssue"><option>Screen Cracked</option><option>Battery Replacement</option><option>Charging Port</option><option>Speaker Issue</option><option>Camera Issue</option><option>Water Damage</option><option>No Power</option></select></div>
+      <div class="row2">
+        <div class="fg"><label>Technician</label><select id="rTech"></select></div>
+        <div class="fg"><label>Est. Cost ($)</label><input id="rCost" type="number" value="80"></div>
+      </div>
+    </div>
+    <div class="modal-f">
+      <button class="btn secondary" onclick="closeModal('repairModal')">Cancel</button>
+      <button class="btn" id="saveRepairBtn">Create Job</button>
+    </div>
+  </div>
+</div>
+
+<!-- New Customer Modal -->
+<div class="modal" id="custModal">
+  <div class="modal-box">
+    <div class="modal-h"><h3>Add Customer</h3><button class="icon-btn" onclick="closeModal('custModal')">&times;</button></div>
+    <div class="modal-b">
+      <div class="fg"><label>Full Name</label><input id="cName"></div>
+      <div class="row2">
+        <div class="fg"><label>Phone</label><input id="cPhone"></div>
+        <div class="fg"><label>Email</label><input id="cEmail" type="email"></div>
+      </div>
+    </div>
+    <div class="modal-f">
+      <button class="btn secondary" onclick="closeModal('custModal')">Cancel</button>
+      <button class="btn" id="saveCustBtn">Save</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- View Customer Modal -->
+<div class="modal" id="viewCustModal">
+  <div class="modal-box">
+    <div class="modal-h"><h3>Customer Details</h3><button class="icon-btn" onclick="closeModal('viewCustModal')">&times;</button></div>
+    <div class="modal-b" id="viewCustBody"></div>
+    <div class="modal-f">
+      <button class="btn secondary" onclick="closeModal('viewCustModal')">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Restock Modal -->
+<div class="modal" id="restockModal">
+  <div class="modal-box">
+    <div class="modal-h"><h3>Restock Part</h3><button class="icon-btn" onclick="closeModal('restockModal')">&times;</button></div>
+    <div class="modal-b">
+      <div class="fg"><label>Part</label><input id="rsPartName" readonly></div>
+      <div class="row2">
+        <div class="fg"><label>Current Stock</label><input id="rsCurrent" readonly></div>
+        <div class="fg"><label>Add Quantity</label><input id="rsQty" type="number" min="1" value="10"></div>
+      </div>
+      <input type="hidden" id="rsPartId">
+    </div>
+    <div class="modal-f">
+      <button class="btn secondary" onclick="closeModal('restockModal')">Cancel</button>
+      <button class="btn" id="confirmRestockBtn"><i class="fas fa-box"></i> Confirm Restock</button>
+    </div>
+  </div>
+</div>
+
+<!-- View Repair Modal -->
+<div class="modal" id="viewRepairModal">
+  <div class="modal-box">
+    <div class="modal-h"><h3>Repair Job Details</h3><button class="icon-btn" onclick="closeModal('viewRepairModal')">&times;</button></div>
+    <div class="modal-b" id="viewRepairBody"></div>
+    <div class="modal-f">
+      <button class="btn secondary" onclick="closeModal('viewRepairModal')">Close</button>
+      <button class="btn" id="viewRepairReadyBtn">Mark Ready</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toasts"></div>
+
+
+<script src="data.js"></script>
+<script>
+(function () {
+  var USERS = {
+    admin: { pass: 'admin123', name: 'Shop Admin', role: 'Admin' },
+    tech:  { pass: 'tech123',  name: 'Alex Rivera', role: 'Technician' },
+    desk:  { pass: 'desk123',  name: 'Sam Patel', role: 'Receptionist' }
+  };
+
+  function getUser() {
+    try {
+      var s = localStorage.getItem('fixit_user');
+      return s ? JSON.parse(s) : null;
+    } catch (e) { return null; }
+  }
+  function setUser(u) {
+    localStorage.setItem('fixit_user', JSON.stringify(u));
+  }
+  function clearUser() {
+    localStorage.removeItem('fixit_user');
+  }
+
+  function toast(msg, type) {
+    var el = document.createElement('div');
+    el.className = 'toast';
+    el.textContent = msg;
+    if (type === 'success') el.style.borderLeftColor = '#10b981';
+    if (type === 'error') el.style.borderLeftColor = '#ef4444';
+    document.getElementById('toasts').appendChild(el);
+    setTimeout(function () { el.remove(); }, 2800);
+  }
+
+  window.closeModal = function (id) {
+    document.getElementById(id).classList.remove('show');
+  };
+  function openModal(id) {
+    document.getElementById(id).classList.add('show');
+  }
+
+  function badge(status) {
+    var s = (status || '').toLowerCase();
+    var cls = 'b-info';
+    if (s.indexOf('complete') >= 0 || s === 'available' || s === 'in stock' || s === 'paid') cls = 'b-ok';
+    else if (s.indexOf('pending') >= 0 || s.indexOf('waiting') >= 0 || s === 'high' || s === 'low stock' || s === 'unpaid') cls = 'b-warn';
+    else if (s.indexOf('cancel') >= 0 || s === 'urgent' || s === 'out of stock') cls = 'b-bad';
+    return '<span class="badge ' + cls + '">' + status + '</span>';
+  }
+
+  function money(n) {
+    return '$' + Math.round(n || 0).toLocaleString();
+  }
+
+  // ----- Auth UI -----
+  function showApp() {
+    var u = getUser();
+    if (!u) {
+      document.getElementById('loginScreen').classList.remove('hidden');
+      document.getElementById('app').classList.remove('show');
+      return;
+    }
+    document.getElementById('loginScreen').classList.add('hidden');
+    document.getElementById('app').classList.add('show');
+    document.getElementById('userName').textContent = u.name;
+    document.getElementById('userRole').textContent = u.role;
+    document.getElementById('userAvatar').src = 'https://ui-avatars.com/api/?name=' + encodeURIComponent(u.name) + '&background=f97316&color=fff';
+    document.getElementById('setUser').value = u.name;
+    document.getElementById('setRole').value = u.role;
+
+    // role menu
+    document.querySelectorAll('#nav button[data-roles]').forEach(function (btn) {
+      var roles = (btn.getAttribute('data-roles') || '').split(',');
+      btn.classList.toggle('hidden', roles.indexOf(u.role) === -1 && u.role !== 'Admin');
+      if (u.role === 'Admin') btn.classList.remove('hidden');
+    });
+
+    renderDashboard();
+    renderRepairs();
+    renderCustomers();
+    renderTechs();
+    renderParts();
+    renderInvoices();
+  }
+
+  document.getElementById('loginForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var user = (document.getElementById('username').value || '').trim().toLowerCase();
+    var pass = document.getElementById('password').value || '';
+    var err = document.getElementById('loginErr');
+    if (USERS[user] && USERS[user].pass === pass) {
+      setUser({ username: user, name: USERS[user].name, role: USERS[user].role });
+      err.classList.remove('show');
+      showApp();
+      toast('Welcome, ' + USERS[user].name, 'success');
+    } else {
+      err.classList.add('show');
+    }
+  });
+
+  document.getElementById('logoutBtn').addEventListener('click', function () {
+    clearUser();
+    showApp();
+    document.getElementById('username').value = '';
+    document.getElementById('password').value = '';
+    toast('Signed out');
+  });
+  document.getElementById('settingsLogout').addEventListener('click', function () {
+    document.getElementById('logoutBtn').click();
+  });
+
+  // ----- Navigation (no page reload) -----
+  document.querySelectorAll('#nav button').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var view = btn.getAttribute('data-view');
+      document.querySelectorAll('#nav button').forEach(function (b) { b.classList.remove('active'); });
+      btn.classList.add('active');
+      document.querySelectorAll('.view').forEach(function (v) { v.classList.remove('active'); });
+      document.getElementById('view-' + view).classList.add('active');
+      var titles = { dashboard:'Dashboard', repairs:'Repair Jobs', customers:'Customers', technicians:'Technicians', parts:'Parts Inventory', invoices:'Invoices', settings:'Settings' };
+      document.getElementById('pageTitle').textContent = titles[view] || view;
+    });
+  });
+
+  // theme
+  (function () {
+    var t = localStorage.getItem('fixit_theme') || 'light';
+    document.documentElement.setAttribute('data-theme', t);
+  })();
+  function toggleTheme() {
+    var cur = document.documentElement.getAttribute('data-theme') || 'light';
+    var next = cur === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    localStorage.setItem('fixit_theme', next);
+    document.querySelector('#themeBtn i').className = next === 'dark' ? 'fas fa-sun' : 'fas fa-moon';
+  }
+  document.getElementById('themeBtn').addEventListener('click', toggleTheme);
+  document.getElementById('saveThemeBtn').addEventListener('click', toggleTheme);
+
+  // ----- Renders -----
+  function data() { return window.RepairData || { repairs:[], customers:[], technicians:[], parts:[], invoices:[], stats:{} }; }
+
+  function renderDashboard() {
+    var d = data(); var s = d.stats || {};
+    document.getElementById('sTotal').textContent = s.totalRepairs || d.repairs.length;
+    document.getElementById('sPending').textContent = s.pendingJobs || 0;
+    document.getElementById('sTech').textContent = s.activeTechnicians || 0;
+    document.getElementById('sRev').textContent = money(s.monthlyRevenue || 0);
+    var rows = (d.repairs || []).slice().sort(function(a,b){ return (b.receivedDate||'').localeCompare(a.receivedDate||''); }).slice(0,8);
+    document.getElementById('dashJobs').innerHTML = rows.map(function (r) {
+      return '<tr><td><strong>'+r.id+'</strong></td><td>'+r.customerName+'</td><td>'+r.deviceBrand+' '+r.deviceModel+'</td><td>'+r.issue+'</td><td>'+badge(r.status)+'</td></tr>';
+    }).join('') || '<tr><td colspan="5">No jobs</td></tr>';
+  }
+
+  function renderRepairs() {
+    var q = (document.getElementById('repairSearch').value || '').toLowerCase();
+    var st = document.getElementById('repairStatus').value;
+    var list = (data().repairs || []).filter(function (r) {
+      var m = !q || (r.id+r.customerName+r.deviceBrand+r.deviceModel+r.issue).toLowerCase().indexOf(q) >= 0;
+      return m && (!st || r.status === st);
+    });
+    document.getElementById('repairBody').innerHTML = list.map(function (r) {
+      return '<tr><td><strong>'+r.id+'</strong></td><td>'+r.customerName+'</td><td>'+r.deviceBrand+' '+r.deviceModel+'</td><td>'+r.issue+'</td><td>'+r.technicianName+'</td><td>'+money(r.estimatedCost)+'</td><td>'+badge(r.status)+'</td><td>' +
+        '<button class="btn sm secondary" onclick="viewRepair(\''+r.id+'\')">View</button> ' +
+        '<button class="btn sm" onclick="markReady(\''+r.id+'\')">Ready</button></td></tr>';
+    }).join('') || '<tr><td colspan="8">No repairs found</td></tr>';
+  }
+
+  window.markReady = function (id) {
+    var r = (data().repairs || []).find(function (x) { return x.id === id; });
+    if (r) { r.status = 'Ready for Pickup'; renderRepairs(); renderDashboard(); toast('Marked ready', 'success'); }
+  };
+
+  function renderCustomers() {
+    var q = (document.getElementById('custSearch').value || '').toLowerCase();
+    var list = (data().customers || []).filter(function (c) {
+      return !q || (c.fullName+c.phone+c.email).toLowerCase().indexOf(q) >= 0;
+    });
+    document.getElementById('custBody').innerHTML = list.map(function (c) {
+      return '<tr><td><strong>'+c.fullName+'</strong></td><td>'+c.phone+'</td><td>'+c.email+'</td><td>'+c.totalRepairs+'</td><td><button class="btn sm secondary" onclick="viewCustomer(\''+c.id+'\')">View</button></td></tr>';
+    }).join('') || '<tr><td colspan="5">No customers</td></tr>';
+  }
+
+  function renderTechs() {
+    document.getElementById('techBody').innerHTML = (data().technicians || []).map(function (t) {
+      return '<tr><td><strong>'+t.fullName+'</strong></td><td>'+t.specialization+'</td><td>'+t.jobsCompleted+'</td><td>★ '+t.rating+'</td><td>'+badge(t.status)+'</td></tr>';
+    }).join('');
+  }
+
+  function renderParts() {
+    var q = (document.getElementById('partSearch').value || '').toLowerCase();
+    var list = (data().parts || []).filter(function (p) { return !q || p.name.toLowerCase().indexOf(q) >= 0; });
+    document.getElementById('partBody').innerHTML = list.map(function (p) {
+      return '<tr><td><strong>'+p.name+'</strong></td><td>'+p.stock+'</td><td>'+money(p.unitCost)+'</td><td>'+badge(p.status)+'</td><td><button class="btn sm" onclick="openRestock(\''+p.id+'\')">Restock</button></td></tr>';
+    }).join('');
+  }
+
+  function renderInvoices() {
+    var q = (document.getElementById('invSearch').value || '').toLowerCase();
+    var pf = document.getElementById('invPaid').value;
+    var list = (data().invoices || []).filter(function (i) {
+      var m = !q || (i.id+i.customerName).toLowerCase().indexOf(q) >= 0;
+      var p = !pf || String(i.paid) === pf;
+      return m && p;
+    });
+    document.getElementById('invBody').innerHTML = list.map(function (i) {
+      return '<tr><td><strong>'+i.id+'</strong></td><td>'+i.customerName+'</td><td>'+money(i.amount)+'</td><td>'+i.date+'</td><td>'+badge(i.paid?'Paid':'Unpaid')+'</td><td>' +
+        (!i.paid ? '<button class="btn sm" onclick="payInv(\''+i.id+'\')">Mark Paid</button>' : '-') + '</td></tr>';
+    }).join('');
+  }
+  window.payInv = function (id) {
+    var i = (data().invoices || []).find(function (x) { return x.id === id; });
+    if (i) { i.paid = true; renderInvoices(); toast('Invoice paid', 'success'); }
+  };
+
+  // filters
+  ['repairSearch','repairStatus'].forEach(function (id) {
+    document.getElementById(id).addEventListener('input', renderRepairs);
+    document.getElementById(id).addEventListener('change', renderRepairs);
+  });
+  document.getElementById('custSearch').addEventListener('input', renderCustomers);
+  document.getElementById('partSearch').addEventListener('input', renderParts);
+  document.getElementById('invSearch').addEventListener('input', renderInvoices);
+  document.getElementById('invPaid').addEventListener('change', renderInvoices);
+
+  // new repair
+  document.getElementById('newRepairBtn').addEventListener('click', function () {
+    var sel = document.getElementById('rTech');
+    sel.innerHTML = (data().technicians || []).map(function (t) {
+      return '<option>'+t.fullName+'</option>';
+    }).join('');
+    openModal('repairModal');
+  });
+  document.getElementById('saveRepairBtn').addEventListener('click', function () {
+    var name = document.getElementById('rCustomer').value.trim();
+    if (!name) { toast('Customer name required', 'error'); return; }
+    data().repairs.unshift({
+      id: 'REP-' + Date.now().toString(36).toUpperCase(),
+      customerName: name, customerPhone: '',
+      deviceBrand: document.getElementById('rBrand').value,
+      deviceModel: document.getElementById('rModel').value || 'Unknown',
+      issue: document.getElementById('rIssue').value,
+      status: 'Pending', priority: 'Normal',
+      technicianName: document.getElementById('rTech').value,
+      estimatedCost: +document.getElementById('rCost').value || 80,
+      receivedDate: new Date().toISOString().slice(0,10)
+    });
+    closeModal('repairModal');
+    renderRepairs(); renderDashboard();
+    toast('Job created', 'success');
+  });
+
+  document.getElementById('newCustBtn').addEventListener('click', function () { openModal('custModal'); });
+  document.getElementById('saveCustBtn').addEventListener('click', function () {
+    var name = document.getElementById('cName').value.trim();
+    if (!name) { toast('Name required', 'error'); return; }
+    data().customers.unshift({
+      id: 'CUS-' + Date.now().toString(36).toUpperCase(),
+      fullName: name,
+      phone: document.getElementById('cPhone').value,
+      email: document.getElementById('cEmail').value,
+      totalRepairs: 0
+    });
+    closeModal('custModal');
+    renderCustomers();
+    toast('Customer added', 'success');
+  });
+
+
+  window.viewCustomer = function (id) {
+    var c = (data().customers || []).find(function (x) { return x.id === id; });
+    if (!c) { toast('Customer not found', 'error'); return; }
+    document.getElementById('viewCustBody').innerHTML =
+      '<div class="fg"><label>Customer ID</label><input value="'+c.id+'" readonly></div>' +
+      '<div class="fg"><label>Full Name</label><input value="'+c.fullName+'" readonly></div>' +
+      '<div class="row2"><div class="fg"><label>Phone</label><input value="'+(c.phone||'')+'" readonly></div>' +
+      '<div class="fg"><label>Email</label><input value="'+(c.email||'')+'" readonly></div></div>' +
+      '<div class="fg"><label>Total Repairs</label><input value="'+(c.totalRepairs||0)+'" readonly></div>';
+    openModal('viewCustModal');
+  };
+
+  window.openRestock = function (id) {
+    var p = (data().parts || []).find(function (x) { return x.id === id; });
+    if (!p) { toast('Part not found', 'error'); return; }
+    document.getElementById('rsPartId').value = p.id;
+    document.getElementById('rsPartName').value = p.name;
+    document.getElementById('rsCurrent').value = p.stock;
+    document.getElementById('rsQty').value = 10;
+    openModal('restockModal');
+  };
+
+  document.getElementById('confirmRestockBtn').addEventListener('click', function () {
+    var id = document.getElementById('rsPartId').value;
+    var qty = parseInt(document.getElementById('rsQty').value, 10);
+    if (!qty || qty < 1) { toast('Enter a valid quantity', 'error'); return; }
+    var p = (data().parts || []).find(function (x) { return x.id === id; });
+    if (!p) { toast('Part not found', 'error'); return; }
+    p.stock = (p.stock || 0) + qty;
+    if (p.stock >= 15) p.status = 'In Stock';
+    else if (p.stock > 0) p.status = 'Low Stock';
+    else p.status = 'Out of Stock';
+    closeModal('restockModal');
+    renderParts();
+    toast('Restocked ' + p.name + ' (+' + qty + '). Stock: ' + p.stock, 'success');
+  });
+
+  var _viewRepairId = null;
+  window.viewRepair = function (id) {
+    var r = (data().repairs || []).find(function (x) { return x.id === id; });
+    if (!r) { toast('Job not found', 'error'); return; }
+    _viewRepairId = id;
+    document.getElementById('viewRepairBody').innerHTML =
+      '<div class="fg"><label>Job ID</label><input value="'+r.id+'" readonly></div>' +
+      '<div class="fg"><label>Customer</label><input value="'+r.customerName+'" readonly></div>' +
+      '<div class="row2"><div class="fg"><label>Device</label><input value="'+r.deviceBrand+' '+r.deviceModel+'" readonly></div>' +
+      '<div class="fg"><label>Issue</label><input value="'+r.issue+'" readonly></div></div>' +
+      '<div class="row2"><div class="fg"><label>Technician</label><input value="'+(r.technicianName||'')+'" readonly></div>' +
+      '<div class="fg"><label>Cost</label><input value="'+money(r.estimatedCost)+'" readonly></div></div>' +
+      '<div class="row2"><div class="fg"><label>Status</label><input value="'+r.status+'" readonly></div>' +
+      '<div class="fg"><label>Received</label><input value="'+(r.receivedDate||'')+'" readonly></div></div>';
+    openModal('viewRepairModal');
+  };
+  document.getElementById('viewRepairReadyBtn').addEventListener('click', function () {
+    if (_viewRepairId) {
+      markReady(_viewRepairId);
+      closeModal('viewRepairModal');
+    }
+  });
+
+  // boot
+  showApp();
+})();
+</script>
+</body>
+</html>
